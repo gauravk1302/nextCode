@@ -1,11 +1,11 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { WebContainer } from "@webcontainer/api";
 import { TemplateFolder } from "@/modules/playground/lib/path-to-json";
 import { transformToWebContainerFormat } from "./transformer";
 
 let globalInstance: WebContainer | null = null;
 let bootPromise: Promise<WebContainer> | null = null;
-let isMounted = false;
+// ❌ removed: let isMounted = false;
 
 async function getOrBootInstance(): Promise<WebContainer> {
   if (globalInstance) return globalInstance;
@@ -30,6 +30,7 @@ interface UseWebContainerReturn {
   loadingStep: string;
   error: string | null;
   instance: WebContainer | null;
+  isEmptyWorkspace: boolean;
   writeFileSync: (path: string, content: string) => Promise<void>;
   destroy: () => void;
 }
@@ -40,10 +41,14 @@ export const useWebContainer = ({ templateData }: UseWebContainerProps): UseWebC
   const [loadingStep, setLoadingStep] = useState<string>("Waiting for template...");
   const [error, setError] = useState<string | null>(null);
   const [instance, setInstance] = useState<WebContainer | null>(null);
+  const [isEmptyWorkspace, setIsEmptyWorkspace] = useState<boolean>(false);
+
+  // ✅ har naye playground component ke liye fresh — module-level nahi
+  const hasInitialized = useRef(false);
 
   useEffect(() => {
-    if (!templateData || isMounted) return;
-    isMounted = true;
+    if (!templateData || hasInitialized.current) return;
+    hasInitialized.current = true;
 
     let mounted = true;
 
@@ -67,6 +72,15 @@ export const useWebContainer = ({ templateData }: UseWebContainerProps): UseWebC
         setLoadingStep("Mounting files");
         await wc.mount(files);
         if (!mounted) return;
+
+        // ✅ BLANK PLAYGROUND — koi files nahi, install/start skip
+        const isEmpty = !(templateData as any).items || (templateData as any).items.length === 0;
+        if (isEmpty) {
+          setIsEmptyWorkspace(true);
+          setLoadingStep("Ready");
+          setIsLoading(false);
+          return;
+        }
 
         // ← FIX — Windows line endings sanitize karo
         try {
@@ -151,11 +165,11 @@ export const useWebContainer = ({ templateData }: UseWebContainerProps): UseWebC
       globalInstance.teardown();
       globalInstance = null;
       bootPromise = null;
-      isMounted = false;
     }
     setInstance(null);
     setServerUrl(null);
+    hasInitialized.current = false;
   }, []);
 
-  return { serverUrl, isLoading, loadingStep, error, instance, writeFileSync, destroy };
+  return { serverUrl, isLoading, loadingStep, error, instance, isEmptyWorkspace, writeFileSync, destroy };
 };

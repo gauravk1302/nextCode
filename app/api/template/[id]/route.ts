@@ -41,6 +41,13 @@ export async function GET(
         return Response.json({ error: "Playground not found" }, { status: 404 });
     }
 
+    if (playground.template === "EMPTY") {
+        return Response.json({
+            success: true,
+            templateJson: { folderName: "Root", items: [] }
+        }, { status: 200 });
+    }
+
     const templateKey = playground.template as keyof typeof templatePaths;
     const templatePath = templatePaths[templateKey];
 

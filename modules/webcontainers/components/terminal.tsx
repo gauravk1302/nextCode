@@ -48,6 +48,7 @@ const TerminalComponent = forwardRef<TerminalRef, TerminalProps>(
     const historyIndex = useRef<number>(-1);
     const currentProcess = useRef<any>(null);
     const shellProcess = useRef<any>(null);
+    const inputWriter = useRef<any>(null);
 
     const terminalThemes = {
       dark: {
@@ -168,6 +169,12 @@ const TerminalComponent = forwardRef<TerminalRef, TerminalProps>(
 
           currentProcess.current = process;
 
+          try {
+            inputWriter.current = process.input.getWriter();
+          } catch (e) {
+            inputWriter.current = null;
+          }
+
           process.output.pipeTo(
             new WritableStream({
               write(data) {
@@ -179,6 +186,12 @@ const TerminalComponent = forwardRef<TerminalRef, TerminalProps>(
           );
 
           await process.exit;
+
+          try {
+            inputWriter.current?.releaseLock();
+          } catch (e) {}
+          inputWriter.current = null;
+
           currentProcess.current = null;
           writePrompt();
         } catch (error) {
@@ -195,6 +208,22 @@ const TerminalComponent = forwardRef<TerminalRef, TerminalProps>(
     const handleTerminalInput = useCallback(
       (data: string) => {
         if (!term.current) return;
+
+        if (currentProcess.current && inputWriter.current) {
+          if (data === "\u0003") {
+            currentProcess.current.kill();
+            currentProcess.current = null;
+            try {
+              inputWriter.current.releaseLock();
+            } catch (e) {}
+            inputWriter.current = null;
+            term.current.writeln("^C");
+            writePrompt();
+            return;
+          }
+          inputWriter.current.write(data);
+          return;
+        }
 
         switch (data) {
           case "\r": // Enter
@@ -278,7 +307,8 @@ const TerminalComponent = forwardRef<TerminalRef, TerminalProps>(
     );
 
     const initializeTerminal = useCallback(async () => {
-      if (!terminalRef.current || term.current) return;
+      // FIX: Ensure container is truly in the DOM and has width/height before running
+      if (!terminalRef.current || term.current || terminalRef.current.clientWidth === 0) return;
 
       const { Terminal } = await import("xterm");
       const { FitAddon } = await import("xterm-addon-fit");
@@ -307,6 +337,8 @@ const TerminalComponent = forwardRef<TerminalRef, TerminalProps>(
       terminal.loadAddon(webLinksAddon);
       terminal.loadAddon(searchAddonInstance);
 
+      // Double-check just before attachment
+      if (!terminalRef.current) return;
       terminal.open(terminalRef.current);
 
       fitAddon.current = fitAddonInstance;
@@ -315,23 +347,23 @@ const TerminalComponent = forwardRef<TerminalRef, TerminalProps>(
 
       terminal.onData(handleTerminalInput);
 
-      // FIXED: Safely fit terminal only if it has dimensions
-      setTimeout(() => {
-        if (terminalRef.current && terminalRef.current.clientWidth > 0) {
-          try {
-            fitAddonInstance.fit();
-          } catch (e) {
-            console.warn("xterm fit ignored");
-          }
-        }
-      }, 100);
+      try {
+        fitAddonInstance.fit();
+      } catch (e) {
+        console.warn("Initial xterm fit deferred");
+      }
 
       terminal.writeln("🚀 WebContainer Terminal");
       terminal.writeln("Type 'help' for available commands");
       writePrompt();
 
+      // If container instance is already loaded by the time terminal sets up
+      if (webContainerInstance && !isConnected) {
+        connectToWebContainer();
+      }
+
       return terminal;
-    }, [theme, handleTerminalInput, writePrompt]);
+    }, [theme, handleTerminalInput, writePrompt, webContainerInstance, isConnected]);
 
     const connectToWebContainer = useCallback(async () => {
       if (!webContainerInstance || !term.current) return;
@@ -398,11 +430,17 @@ const TerminalComponent = forwardRef<TerminalRef, TerminalProps>(
     }, []);
 
     useEffect(() => {
-      initializeTerminal();
+      // FIX: Use a tiny delay or requestAnimationFrame so Next.js/React paints the element before xterm reads layout properties
+      const initTimeout = setTimeout(() => {
+        initializeTerminal();
+      }, 50);
 
-      // FIXED: Bulletproof ResizeObserver with animation frame and dimension checks
       const resizeObserver = new ResizeObserver(() => {
-        if (fitAddon.current && terminalRef.current && terminalRef.current.clientWidth > 0) {
+        if (
+          fitAddon.current &&
+          terminalRef.current &&
+          terminalRef.current.clientWidth > 0
+        ) {
           window.requestAnimationFrame(() => {
             try {
               fitAddon.current?.fit();
@@ -418,6 +456,7 @@ const TerminalComponent = forwardRef<TerminalRef, TerminalProps>(
       }
 
       return () => {
+        clearTimeout(initTimeout);
         resizeObserver.disconnect();
         if (currentProcess.current) {
           currentProcess.current.kill();

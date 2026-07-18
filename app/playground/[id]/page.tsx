@@ -77,8 +77,6 @@ const MainPlaygroundPage = () => {
   const { id } = useParams<{ id: string }>();
   const [isPreviewVisible, setIsPreviewVisible] = useState(true);
   const [saveCount, setSaveCount] = useState(0);
-
-  // Naya simple state strictly Toggle aur Editor ko control karne ke liye
   const [isAIEnabled, setIsAIEnabled] = useState(true);
 
   const { playgroundData, templateData, isLoading, error, saveTemplateData } =
@@ -109,6 +107,7 @@ const MainPlaygroundPage = () => {
     loadingStep,
     error: containerError,
     instance,
+    isEmptyWorkspace,
     writeFileSync,
     destroy,
   } = useWebContainer({ templateData: templateData! });
@@ -119,9 +118,6 @@ const MainPlaygroundPage = () => {
     ? buildFileContext((templateData as any).items || [])
     : {};
 
-  // FIXED: Syncing both WebContainer FS and Monaco Editor/React State
-  
-// FIXED: Bulletproof State Sync for Monaco Editor & WebContainer
   const handleApplyFileChanges = useCallback(
     async (fileChanges: Record<string, string>) => {
       if (!instance?.fs) {
@@ -129,29 +125,29 @@ const MainPlaygroundPage = () => {
         return;
       }
       try {
-        const { 
-          templateData: latestTemplateData, 
-          openFiles: currentOpenFiles, 
-          setTemplateData: setStoreTemplateData, 
-          setOpenFiles: setStoreOpenFiles 
+        const {
+          templateData: latestTemplateData,
+          openFiles: currentOpenFiles,
+          setTemplateData: setStoreTemplateData,
+          setOpenFiles: setStoreOpenFiles,
         } = useFileExplorer.getState();
-        
+
         if (!latestTemplateData) return;
 
-        let updatedTemplateData = JSON.parse(JSON.stringify(latestTemplateData));
+        let updatedTemplateData = JSON.parse(
+          JSON.stringify(latestTemplateData),
+        );
         let updatedOpenFiles = [...currentOpenFiles];
 
         for (const [rawFilePath, content] of Object.entries(fileChanges)) {
-          // 1. Path cleaning
           let cleanPath = rawFilePath.trim();
-          if (cleanPath.startsWith('/')) cleanPath = cleanPath.substring(1);
-          if (cleanPath.startsWith('./')) cleanPath = cleanPath.substring(2);
+          if (cleanPath.startsWith("/")) cleanPath = cleanPath.substring(1);
+          if (cleanPath.startsWith("./")) cleanPath = cleanPath.substring(2);
 
           const pathParts = cleanPath.split("/");
           const filenameWithExt = pathParts.pop() || "";
           const folderPath = pathParts.join("/");
 
-          // 2. Auto-mkdir in WebContainer (Prevents ENOENT crashes)
           if (folderPath) {
             try {
               await instance.fs.mkdir(folderPath, { recursive: true });
@@ -160,43 +156,46 @@ const MainPlaygroundPage = () => {
             }
           }
 
-          // 3. Write new code to WebContainer FS (Updates Preview)
           await instance.fs.writeFile(cleanPath, content);
 
-          // 4. Extract filename and extension
           const lastDotIndex = filenameWithExt.lastIndexOf(".");
-          const filename = lastDotIndex !== -1 ? filenameWithExt.substring(0, lastDotIndex) : filenameWithExt;
-          const fileExtension = lastDotIndex !== -1 ? filenameWithExt.substring(lastDotIndex + 1) : "";
+          const filename =
+            lastDotIndex !== -1
+              ? filenameWithExt.substring(0, lastDotIndex)
+              : filenameWithExt;
+          const fileExtension =
+            lastDotIndex !== -1
+              ? filenameWithExt.substring(lastDotIndex + 1)
+              : "";
 
-          // 5. 🔥 INDEPENDENT OPEN FILES SYNC (The Fix for Editor Reverting) 🔥
-          // Pehle hum exact path se match karenge
           let openFileIndex = updatedOpenFiles.findIndex((f) => {
             const p = findFilePath(f, latestTemplateData);
             return p === cleanPath || p === `/${cleanPath}`;
           });
 
-          // Fallback: Agar exact path nahi mila, toh filename se dhoondhenge
           if (openFileIndex === -1) {
             openFileIndex = updatedOpenFiles.findIndex(
-              (f) => f.filename === filename && f.fileExtension === fileExtension
+              (f) =>
+                f.filename === filename && f.fileExtension === fileExtension,
             );
           }
 
-          // Agar file open hai, toh forcefully uska content update karo Monaco ke liye
           if (openFileIndex !== -1) {
             updatedOpenFiles[openFileIndex] = {
               ...updatedOpenFiles[openFileIndex],
               content: content,
-              originalContent: content, 
+              originalContent: content,
               hasUnsavedChanges: false,
             };
           }
 
-          // 6. Update File Explorer Tree state
           const updateItemInTree = (items: any[], parts: string[]): any[] => {
             if (parts.length === 0) {
               return items.map((item) => {
-                if (item.filename === filename && item.fileExtension === fileExtension) {
+                if (
+                  item.filename === filename &&
+                  item.fileExtension === fileExtension
+                ) {
                   return { ...item, content };
                 }
                 return item;
@@ -205,22 +204,29 @@ const MainPlaygroundPage = () => {
             const currentFolder = parts[0];
             return items.map((item) => {
               if (item.folderName === currentFolder) {
-                return { ...item, items: updateItemInTree(item.items, parts.slice(1)) };
+                return {
+                  ...item,
+                  items: updateItemInTree(item.items, parts.slice(1)),
+                };
               }
               return item;
             });
           };
 
-          updatedTemplateData.items = updateItemInTree(updatedTemplateData.items, pathParts);
+          updatedTemplateData.items = updateItemInTree(
+            updatedTemplateData.items,
+            pathParts,
+          );
         }
 
-        // 7. Apply to Zustand store and trigger re-renders
         setStoreTemplateData(updatedTemplateData);
         setStoreOpenFiles(updatedOpenFiles);
         await saveTemplateData(updatedTemplateData);
 
         setSaveCount((prev) => prev + 1);
-        toast.success(`Applied ${Object.keys(fileChanges).length} file change(s)`);
+        toast.success(
+          `Applied ${Object.keys(fileChanges).length} file change(s)`,
+        );
       } catch (err) {
         console.error("Apply changes error:", err);
         toast.error("Failed to apply changes");
@@ -441,19 +447,104 @@ const MainPlaygroundPage = () => {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [handleSave]);
 
-  if (error) {
-    return (
-      <div className="flex flex-col items-center justify-center h-[calc(100vh-4rem)] p-4">
-        <AlertCircle className="h-12 w-12 text-red-500 mb-4" />
-        <h2 className="text-xl font-semibold text-red-600 mb-2">
-          Something went wrong
-        </h2>
-        <p className="text-gray-600 mb-4">{error}</p>
-        <Button onClick={() => window.location.reload()} variant="destructive">
-          Try Again
-        </Button>
+  // 🔧 Reusable playground body — dono error aur normal state ke liye same layout
+  const renderPlaygroundBody = () => (
+    <div className="h-[calc(100vh-4rem)]">
+      <div className="h-full flex flex-col">
+        {openFiles.length > 0 && (
+          <div className="border-b bg-muted/30">
+            <Tabs value={activeFileId || ""} onValueChange={setActiveFileId}>
+              <div className="flex items-center justify-between px-4 py-2">
+                <TabsList className="h-8 bg-transparent p-0">
+                  {openFiles.map((file) => (
+                    <TabsTrigger
+                      key={file.id}
+                      value={file.id}
+                      className="relative h-8 px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm group"
+                    >
+                      <div className="flex items-center gap-2">
+                        <FileText className="h-3 w-3" />
+                        <span>
+                          {file.filename}.{file.fileExtension}
+                        </span>
+                        {file.hasUnsavedChanges && (
+                          <span className="h-2 w-2 rounded-full bg-orange-500" />
+                        )}
+                        <span
+                          className="ml-2 h-4 w-4 hover:bg-destructive hover:text-destructive-foreground rounded-sm flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            closeFile(file.id);
+                          }}
+                        >
+                          <X className="h-3 w-3" />
+                        </span>
+                      </div>
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+                {openFiles.length > 1 && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={closeAllFiles}
+                    className="h-6 px-2 text-xs"
+                  >
+                    Close All
+                  </Button>
+                )}
+              </div>
+            </Tabs>
+          </div>
+        )}
+        <div className="flex-1">
+          <ResizablePanelGroup className="h-full">
+            <ResizablePanel defaultSize={isPreviewVisible ? 50 : 100}>
+              {openFiles.length > 0 ? (
+                <PlaygroundEditor
+                  activeFile={activeFile}
+                  content={activeFile?.content || ""}
+                  onContentChange={handleContentChange}
+                  isAIEnabled={isAIEnabled}
+                />
+              ) : (
+                <div className="flex flex-col h-full items-center justify-center text-muted-foreground gap-4">
+                  <FileText className="h-16 w-16 text-gray-300" />
+                  <div className="text-center">
+                    <p className="text-lg font-medium">No files open</p>
+                    {/* <p className="text-sm text-gray-500">
+                      Select a file from the sidebar to start editing
+                    </p> */}
+                  </div>
+                </div>
+              )}
+            </ResizablePanel>
+            {isPreviewVisible && (
+              <>
+                <ResizableHandle />
+                <ResizablePanel defaultSize={50}>
+                  <WebContainerPreview
+                    templateData={templateData}
+                    instance={instance}
+                    writeFileSync={writeFileSync}
+                    isLoading={containerLoading}
+                    loadingStep={loadingStep}
+                    error={containerError}
+                    serverUrl={serverUrl}
+                    saveCount={saveCount}
+                    isEmptyWorkspace={isEmptyWorkspace}
+                  />
+                </ResizablePanel>
+              </>
+            )}
+          </ResizablePanelGroup>
+        </div>
       </div>
-    );
+    </div>
+  );
+
+  if (error) {
+    return renderPlaygroundBody();
   }
 
   if (isLoading) {
@@ -580,99 +671,7 @@ const MainPlaygroundPage = () => {
             </div>
           </header>
 
-          <div className="h-[calc(100vh-4rem)]">
-            {openFiles.length > 0 ? (
-              <div className="h-full flex flex-col">
-                <div className="border-b bg-muted/30">
-                  <Tabs
-                    value={activeFileId || ""}
-                    onValueChange={setActiveFileId}
-                  >
-                    <div className="flex items-center justify-between px-4 py-2">
-                      <TabsList className="h-8 bg-transparent p-0">
-                        {openFiles.map((file) => (
-                          <TabsTrigger
-                            key={file.id}
-                            value={file.id}
-                            className="relative h-8 px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm group"
-                          >
-                            <div className="flex items-center gap-2">
-                              <FileText className="h-3 w-3" />
-                              <span>
-                                {file.filename}.{file.fileExtension}
-                              </span>
-                              {file.hasUnsavedChanges && (
-                                <span className="h-2 w-2 rounded-full bg-orange-500" />
-                              )}
-                              <span
-                                className="ml-2 h-4 w-4 hover:bg-destructive hover:text-destructive-foreground rounded-sm flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  closeFile(file.id);
-                                }}
-                              >
-                                <X className="h-3 w-3" />
-                              </span>
-                            </div>
-                          </TabsTrigger>
-                        ))}
-                      </TabsList>
-                      {openFiles.length > 1 && (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={closeAllFiles}
-                          className="h-6 px-2 text-xs"
-                        >
-                          Close All
-                        </Button>
-                      )}
-                    </div>
-                  </Tabs>
-                </div>
-                <div className="flex-1">
-                  <ResizablePanelGroup className="h-full">
-                    <ResizablePanel defaultSize={isPreviewVisible ? 50 : 100}>
-                      {/* FIXED: Passing isAIEnabled properly to PlaygroundEditor */}
-                      <PlaygroundEditor
-                        activeFile={activeFile}
-                        content={activeFile?.content || ""}
-                        onContentChange={handleContentChange}
-                        isAIEnabled={isAIEnabled}
-                      />
-                    </ResizablePanel>
-                    {isPreviewVisible && (
-                      <>
-                        <ResizableHandle />
-                        <ResizablePanel defaultSize={50}>
-                          <WebContainerPreview
-                            templateData={templateData}
-                            instance={instance}
-                            writeFileSync={writeFileSync}
-                            isLoading={containerLoading}
-                            loadingStep={loadingStep}
-                            error={containerError}
-                            serverUrl={serverUrl}
-                            saveCount={saveCount}
-                          />
-                        </ResizablePanel>
-                      </>
-                    )}
-                  </ResizablePanelGroup>
-                </div>
-              </div>
-            ) : (
-              <div className="flex flex-col h-full items-center justify-center text-muted-foreground gap-4">
-                <FileText className="h-16 w-16 text-gray-300" />
-                <div className="text-center">
-                  <p className="text-lg font-medium">No files open</p>
-                  <p className="text-sm text-gray-500">
-                    Select a file from the sidebar to start editing
-                  </p>
-                </div>
-              </div>
-            )}
-          </div>
+          {renderPlaygroundBody()}
         </SidebarInset>
       </>
     </TooltipProvider>

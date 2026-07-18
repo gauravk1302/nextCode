@@ -1,6 +1,15 @@
 "use client";
 import React, { useEffect, useRef, useState, useCallback } from "react";
-import { CheckCircle, Loader2, XCircle, ArrowLeft, ArrowRight, RotateCw, ExternalLink, Globe } from "lucide-react";
+import {
+  CheckCircle,
+  Loader2,
+  XCircle,
+  ArrowLeft,
+  ArrowRight,
+  RotateCw,
+  ExternalLink,
+  Globe,
+} from "lucide-react";
 import { WebContainer } from "@webcontainer/api";
 import { TemplateFolder } from "@/modules/playground/lib/path-to-json";
 import TerminalComponent from "./terminal";
@@ -17,6 +26,7 @@ interface WebContainerPreviewProps {
   instance: WebContainer | null;
   writeFileSync: (path: string, content: string) => Promise<void>;
   saveCount: number;
+  isEmptyWorkspace?: boolean;
 }
 
 const STEPS = [
@@ -129,12 +139,18 @@ const LoadingSteps: React.FC<{
   return (
     <div className="h-full flex flex-col">
       <div className="w-full max-w-md p-6 m-5 rounded-lg bg-white dark:bg-zinc-800 shadow-sm mx-auto">
-        <h3 className="text-lg font-semibold mb-6 text-center">Setting up environment</h3>
-        <p className="text-xs text-center text-zinc-400 mb-4">⏱ {elapsed}s elapsed</p>
-        
+        <h3 className="text-lg font-semibold mb-6 text-center">
+          Setting up environment
+        </h3>
+        <p className="text-xs text-center text-zinc-400 mb-4">
+          ⏱ {elapsed}s elapsed
+        </p>
+
         {loadingStep === "Installing dependencies" && elapsed > 30 && (
           <div className="mb-4 p-3 bg-amber-500/10 border border-amber-500/20 rounded-lg">
-            <p className="text-xs text-amber-400 text-center">⏳ Heavy framework detected — this may take 3-5 minutes.</p>
+            <p className="text-xs text-amber-400 text-center">
+              ⏳ Heavy framework detected — this may take 3-5 minutes.
+            </p>
           </div>
         )}
 
@@ -144,15 +160,30 @@ const LoadingSteps: React.FC<{
             const isActive = currentStepIndex === index;
             return (
               <div key={step} className="flex items-center gap-3">
-                {isComplete ? <CheckCircle className="h-5 w-5 text-green-500" /> : isActive ? <Loader2 className="h-5 w-5 animate-spin text-blue-500" /> : <div className="h-5 w-5 rounded-full border-2 border-gray-300" />}
-                <span className={`text-sm font-medium ${isComplete ? "text-green-600" : isActive ? "text-blue-600" : "text-gray-400"}`}>{step}</span>
+                {isComplete ? (
+                  <CheckCircle className="h-5 w-5 text-green-500" />
+                ) : isActive ? (
+                  <Loader2 className="h-5 w-5 animate-spin text-blue-500" />
+                ) : (
+                  <div className="h-5 w-5 rounded-full border-2 border-gray-300" />
+                )}
+                <span
+                  className={`text-sm font-medium ${isComplete ? "text-green-600" : isActive ? "text-blue-600" : "text-gray-400"}`}
+                >
+                  {step}
+                </span>
               </div>
             );
           })}
         </div>
       </div>
       <div className="flex-1 p-4 overflow-hidden">
-        <TerminalComponent ref={terminalRef} webContainerInstance={instance} theme="dark" className="h-full" />
+        <TerminalComponent
+          ref={terminalRef}
+          webContainerInstance={instance}
+          theme="dark"
+          className="h-full"
+        />
       </div>
     </div>
   );
@@ -165,6 +196,7 @@ const WebContainerPreview: React.FC<WebContainerPreviewProps> = ({
   loadingStep,
   serverUrl,
   saveCount,
+  isEmptyWorkspace,
 }) => {
   const terminalRef = useRef<any>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -176,18 +208,21 @@ const WebContainerPreview: React.FC<WebContainerPreviewProps> = ({
   const canGoBack = historyIndex > 0;
   const canGoForward = historyIndex < history.length - 1;
 
-  const navigateTo = useCallback((path: string) => {
-    if (!iframeRef.current || !serverUrl) return;
-    const cleanPath = path.startsWith("/") ? path : `/${path}`;
-    const baseUrl = serverUrl.replace(/\/$/, "");
-    const fullUrl = `${baseUrl}${cleanPath}`;
-    const newHistory = history.slice(0, historyIndex + 1);
-    newHistory.push(cleanPath);
-    setHistory(newHistory);
-    setHistoryIndex(newHistory.length - 1);
-    setCurrentPath(cleanPath);
-    iframeRef.current.src = fullUrl;
-  }, [serverUrl, history, historyIndex]);
+  const navigateTo = useCallback(
+    (path: string) => {
+      if (!iframeRef.current || !serverUrl) return;
+      const cleanPath = path.startsWith("/") ? path : `/${path}`;
+      const baseUrl = serverUrl.replace(/\/$/, "");
+      const fullUrl = `${baseUrl}${cleanPath}`;
+      const newHistory = history.slice(0, historyIndex + 1);
+      newHistory.push(cleanPath);
+      setHistory(newHistory);
+      setHistoryIndex(newHistory.length - 1);
+      setCurrentPath(cleanPath);
+      iframeRef.current.src = fullUrl;
+    },
+    [serverUrl, history, historyIndex],
+  );
 
   const goBack = useCallback(() => {
     if (!canGoBack || !iframeRef.current || !serverUrl) return;
@@ -231,8 +266,33 @@ const WebContainerPreview: React.FC<WebContainerPreviewProps> = ({
     return (
       <div className="h-full flex items-center justify-center">
         <div className="bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 p-6 rounded-lg max-w-md">
-          <div className="flex items-center gap-2 mb-3"><XCircle className="h-5 w-5" /><h3 className="font-semibold">Error</h3></div>
+          <div className="flex items-center gap-2 mb-3">
+            <XCircle className="h-5 w-5" />
+            <h3 className="font-semibold">Error</h3>
+          </div>
           <p className="text-sm">{error}</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (isEmptyWorkspace && !serverUrl) {
+    return (
+      <div className="h-full flex flex-col bg-zinc-950 overflow-hidden">
+        <div className="flex-1 flex flex-col items-center justify-center text-zinc-500 gap-2">
+          <Globe className="h-10 w-10 text-zinc-700" />
+          <p className="text-sm">No server running</p>
+          <p className="text-xs text-zinc-600">
+            Run your dev server from the terminal below
+          </p>
+        </div>
+        <div className="h-64 border-t border-zinc-800 shrink-0">
+          <TerminalComponent
+            ref={terminalRef}
+            webContainerInstance={instance}
+            theme="dark"
+            className="h-full"
+          />
         </div>
       </div>
     );
@@ -264,18 +324,22 @@ const WebContainerPreview: React.FC<WebContainerPreviewProps> = ({
         />
       </div>
 
-      <div className={cn(
-        "flex flex-col border-t border-zinc-800 transition-all duration-200 shrink-0",
-        isTerminalOpen ? "h-48" : "h-8"
-      )}>
+      <div
+        className={cn(
+          "flex flex-col border-t border-zinc-800 transition-all duration-200 shrink-0",
+          isTerminalOpen ? "h-48" : "h-8",
+        )}
+      >
         <div
           className="h-8 flex items-center justify-between px-3 bg-zinc-900/80 cursor-pointer select-none border-b border-zinc-800"
-          onClick={() => setIsTerminalOpen(prev => !prev)}
+          onClick={() => setIsTerminalOpen((prev) => !prev)}
         >
           <span className="text-xs text-zinc-400 font-mono">Terminal</span>
-          <span className="text-xs text-zinc-500">{isTerminalOpen ? "▼" : "▲"}</span>
+          <span className="text-xs text-zinc-500">
+            {isTerminalOpen ? "▼" : "▲"}
+          </span>
         </div>
-        <div className={cn("flex-1 overflow-hidden", !isTerminalOpen && "hidden")}>
+        <div className="flex-1 overflow-hidden">
           <TerminalComponent
             ref={terminalRef}
             webContainerInstance={instance}

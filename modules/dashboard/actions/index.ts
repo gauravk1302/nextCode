@@ -60,7 +60,7 @@ export const getAllPlaygroundForUser = async () => {
 
 export const createPlayground = async (data: {
   title: string;
-  template: "REACT" | "NEXTJS" | "EXPRESS" | "VUE" | "HONO" | "ANGULAR";
+  template: "REACT" | "NEXTJS" | "EXPRESS" | "VUE" | "HONO" | "ANGULAR"| "EMPTY";
   description?: string;
 }) => {
   const user = await currentUser();
@@ -76,8 +76,12 @@ export const createPlayground = async (data: {
     return playground[0];
   } catch (error) {
     console.log(error);
+    console.error("Error creating playground:", error);
+    throw error;
   }
 };
+
+
 
 export const deleteProjectById = async (id: string) => {
   try {

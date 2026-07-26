@@ -6,7 +6,11 @@ import { StarIcon, StarOffIcon } from "lucide-react"
 import type React from "react"
 import { useState, useEffect, forwardRef } from "react"
 import { toast } from "sonner"
+import { Inter } from "next/font/google"
 import { toggleStarMarked } from "../actions"
+
+// same font used across the rest of the dashboard
+const inter = Inter({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-body" })
 
 interface MarkedToggleButtonProps extends React.ComponentPropsWithoutRef<typeof Button> {
   markedForRevision: boolean
@@ -52,7 +56,7 @@ export const MarkedToggleButton = forwardRef<HTMLButtonElement, MarkedToggleButt
       <Button
         ref={ref}
         variant="ghost"
-        className={`flex items-center justify-start w-full px-2 py-1.5 text-sm rounded-md cursor-pointer ${className}`}
+        className={`${inter.variable} ${inter.className} flex items-center justify-start w-full px-2 py-1.5 text-sm rounded-md cursor-pointer ${className}`}
         onClick={handleToggle}
         {...props}
       >

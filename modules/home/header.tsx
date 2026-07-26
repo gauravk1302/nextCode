@@ -1,14 +1,18 @@
 import Link from "next/link";
 import Image from "next/image";
+import { Sora, Inter } from "next/font/google";
 // import { ThemeToggle } from "@/components/ui/toggle-theme";
 import UserButton from "../auth/components/user-button";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 // import { ThemeToggle } from "@/components/ui/theme-toggle";
 
+const sora = Sora({ subsets: ["latin"], weight: ["700", "800"] });
+const inter = Inter({ subsets: ["latin"], weight: ["400", "500"] });
+
 export function Header() {
   return (
     <>
-      <div className="sticky top-0 left-0 right-0 z-50">
+      <div className={`${inter.className} sticky top-0 left-0 right-0 z-50`}>
         <div className="bg-white dark:bg-black/5 w-full">
           {/* Rest of the header content */}
           <div className="flex items-center justify-center w-full flex-col">
@@ -45,10 +49,10 @@ export function Header() {
 
                     />
 
-                    <span className="hidden sm:block font-extrabold text-lg">
+                    <span className={`${sora.className} hidden sm:block font-extrabold text-lg`}>
                       next
                       <span
-                        style={{ color: "#30AF5B", fontFamily: "monospace" }}
+                        style={{ color: "#30AF5B" }}
                       >
                         Code
                       </span>

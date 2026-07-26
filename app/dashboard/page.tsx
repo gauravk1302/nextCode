@@ -1,3 +1,4 @@
+import { Sora, Inter } from "next/font/google";
 import {
   deleteProjectById,
   duplicateProjectById,
@@ -10,11 +11,17 @@ import EmptyState from "@/modules/dashboard/components/empty-state";
 import ProjectTable from "@/modules/dashboard/components/project-table";
 import React from "react";
 
+// same fonts used across Header/Footer/DashboardSidebar/AddRepo — kept consistent here too
+const sora = Sora({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-display" });
+const inter = Inter({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-body" });
+
 const Page = async () => {
   const playgrounds = await getAllPlaygroundForUser();
   // console.log("Playgrounds:", playgrounds);
   return (
-    <div className="flex flex-col justify-start items-center min-h-screen mx-auto max-w-7xl px-4 py-10">
+    <div
+      className={`${sora.variable} ${inter.variable} ${inter.className} flex flex-col justify-start items-center min-h-screen mx-auto max-w-7xl px-4 py-10`}
+    >
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
         <AddNewButton />
         <AddRepo />

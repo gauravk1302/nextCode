@@ -3,11 +3,14 @@
 import { Button } from "@/components/ui/button"
 import { Plus } from 'lucide-react'
 import Image from "next/image"
+import { Inter } from "next/font/google"
 import { useRouter } from "next/navigation";
 import { useState } from "react"
 import { toast } from "sonner";
 import TemplateSelectingModal from "./template-selecting-modal";
 import { createPlayground } from "../actions";
+
+const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "600", "700"] });
 
 const AddNewButton = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -45,7 +48,7 @@ const AddNewButton = () => {
     <>
       <div
         onClick={() => setIsModalOpen(true)}
-        className="group flex items-center justify-between rounded-lg border bg-muted px-6 py-6 cursor-pointer transition-all duration-300 ease-in-out hover:scale-[1.02] hover:border-[#30AF5B] hover:bg-[#30AF5B]/5 shadow-[0_2px_10px_rgba(0,0,0,0.08)] hover:shadow-[0_0_50px_rgba(48,175,91,0.4)]"
+        className={`${inter.className} group flex items-center justify-between rounded-lg border bg-muted px-6 py-6 cursor-pointer transition-all duration-300 ease-in-out hover:scale-[1.02] hover:border-[#30AF5B] hover:bg-[#30AF5B]/5 shadow-[0_2px_10px_rgba(0,0,0,0.08)] hover:shadow-[0_0_50px_rgba(48,175,91,0.4)]`}
       >
         <div className="flex items-start gap-4">
           <Button

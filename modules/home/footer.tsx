@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { Inter } from "next/font/google";
+
+const inter = Inter({ subsets: ["latin"], weight: ["400", "500"] });
 
 const GithubIcon = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 24 24" fill="currentColor" className={className}>
@@ -17,7 +20,7 @@ export function Footer() {
   ];
 
   return (
-    <footer className="border-t border-zinc-200 dark:border-zinc-800">
+    <footer className={`${inter.className} border-t border-zinc-200 dark:border-zinc-800`}>
       <div className="mx-auto max-w-7xl px-4 sm:px-6 py-8 flex flex-col items-center space-y-6 text-center">
         <div className="flex gap-4">
           {socialLinks.map((link, index) => (

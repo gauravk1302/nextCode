@@ -12,6 +12,11 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { Sora, Inter } from "next/font/google";
+
+// same fonts used across the rest of the dashboard
+const sora = Sora({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-display" });
+const inter = Inter({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-body" });
 
 interface NamePlaygroundDialogProps {
   isOpen: boolean;
@@ -40,10 +45,10 @@ const NamePlaygroundDialog = ({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
+      <DialogContent className={`${sora.variable} ${inter.variable} ${inter.className}`}>
         <form onSubmit={handleSubmit}>
           <DialogHeader>
-            <DialogTitle>Name your playground</DialogTitle>
+            <DialogTitle className={sora.className}>Name your playground</DialogTitle>
             <DialogDescription>
               Give your blank playground a name to get started.
             </DialogDescription>

@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { signIn } from "next-auth/react"; // ← ye import karo
+import { signIn } from "next-auth/react"; 
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -11,6 +11,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Sora, Inter } from "next/font/google";
+
+// same fonts used across the rest of the app
+const sora = Sora({ subsets: ["latin"], weight: ["600", "700", "800"], variable: "--font-display" });
+const inter = Inter({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-body" });
 
 const GoogleIcon = () => (
   <svg viewBox="0 0 24 24" width="18" height="18" className="mr-3">
@@ -29,9 +34,9 @@ const GithubIcon = () => (
 
 const SignInFormClient = () => {
   return (
-    <Card className="w-full max-w-md bg-white/5 border border-white/10 backdrop-blur-sm shadow-2xl">
+    <Card className={`${sora.variable} ${inter.variable} ${inter.className} w-full max-w-md bg-white/5 border border-white/10 backdrop-blur-sm shadow-2xl`}>
       <CardHeader className="space-y-3 pb-6">
-        <CardTitle className="text-center text-3xl font-bold tracking-tight text-white">
+        <CardTitle className={`${sora.className} text-center text-3xl font-bold tracking-tight text-white`}>
           Sign In
         </CardTitle>
         <CardDescription className="text-center text-sm text-zinc-400">

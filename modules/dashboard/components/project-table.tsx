@@ -51,9 +51,84 @@ import {
   Copy,
   Download,
   Eye,
+  Server,
+  Flame,
 } from "lucide-react";
+import { Sora, Inter } from "next/font/google";
 import { toast } from "sonner";
 import { MarkedToggleButton } from "./marked-toggle";
+
+// same fonts used across Header/Footer/DashboardSidebar/AddRepo/dashboard page
+const sora = Sora({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-display" });
+const inter = Inter({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-body" });
+
+// ── Real tech-stack logos (inline SVG) — same shapes used elsewhere in the
+// dashboard, so the template badge shows an actual framework mark instead
+// of just plain text.
+type LogoProps = { className?: string };
+
+function ReactLogo({ className }: LogoProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none">
+      <circle cx="12" cy="12" r="2.2" fill="currentColor" />
+      <g stroke="currentColor" strokeWidth="1.1">
+        <ellipse cx="12" cy="12" rx="10" ry="4.1" />
+        <ellipse cx="12" cy="12" rx="10" ry="4.1" transform="rotate(60 12 12)" />
+        <ellipse cx="12" cy="12" rx="10" ry="4.1" transform="rotate(120 12 12)" />
+      </g>
+    </svg>
+  );
+}
+
+function VueLogo({ className }: LogoProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none">
+      <path d="M2 3h4.2L12 13l5.8-10H22L12 21 2 3Z" fill="currentColor" />
+      <path d="M7.4 3h3L12 8.2 13.6 3h3L12 12.7 7.4 3Z" fill="#030712" />
+    </svg>
+  );
+}
+
+function AngularLogo({ className }: LogoProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none">
+      <path d="M12 2 3 5.5l1.4 12L12 22l7.6-4.5L21 5.5 12 2Z" stroke="currentColor" strokeWidth="1.2" />
+      <path
+        d="M12 6.2 7.6 16.4h1.7l0.9-2.2h3.6l0.9 2.2h1.7L12 6.2Zm0 3.5 1.3 3.1h-2.6L12 9.7Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
+function NextLogo({ className }: LogoProps) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none">
+      <circle cx="12" cy="12" r="10.5" stroke="currentColor" strokeWidth="1.2" />
+      <path d="M8.5 7.5v9M8.5 7.5 15.5 16.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M15.5 7.5v6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function TemplateIcon({ template, className }: { template: string; className?: string }) {
+  switch (template) {
+    case "REACT":
+      return <ReactLogo className={className} />;
+    case "NEXTJS":
+      return <NextLogo className={className} />;
+    case "VUE":
+      return <VueLogo className={className} />;
+    case "ANGULAR":
+      return <AngularLogo className={className} />;
+    case "EXPRESS":
+      return <Server className={className} />;
+    case "HONO":
+      return <Flame className={className} />;
+    default:
+      return null;
+  }
+}
 
 interface ProjectTableProps {
   projects: Project[];
@@ -160,16 +235,16 @@ export default function ProjectTable({
   };
 
   return (
-    <>
+    <div className={`${sora.variable} ${inter.variable} ${inter.className}`}>
       <div className="border rounded-lg overflow-hidden">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Project</TableHead>
-              <TableHead>Template</TableHead>
-              <TableHead>Created</TableHead>
-              <TableHead>User</TableHead>
-              <TableHead className="w-[50px]">Actions</TableHead>
+              <TableHead className={sora.className}>Project</TableHead>
+              <TableHead className={sora.className}>Template</TableHead>
+              <TableHead className={sora.className}>Created</TableHead>
+              <TableHead className={sora.className}>User</TableHead>
+              <TableHead className={`${sora.className} w-[50px]`}>Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -181,7 +256,7 @@ export default function ProjectTable({
                       href={`/playground/${project.id}`}
                       className="hover:underline"
                     >
-                      <span className="font-semibold">{project.title}</span>
+                      <span className={`${sora.className} font-semibold`}>{project.title}</span>
                     </Link>
                     <span className="text-sm text-gray-500 line-clamp-1">
                       {project.description}
@@ -191,8 +266,9 @@ export default function ProjectTable({
                 <TableCell>
                   <Badge
                     variant="outline"
-                    className="bg-[#30AF5B15] text-[#30AF5B] border-[#30AF5B]"
+                    className="bg-[#30AF5B15] text-[#30AF5B] border-[#30AF5B] flex items-center gap-1.5 w-fit"
                   >
+                    <TemplateIcon template={project.template} className="h-3.5 w-3.5 shrink-0" />
                     {project.template}
                   </Badge>
                 </TableCell>
@@ -289,7 +365,7 @@ export default function ProjectTable({
       <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
-            <DialogTitle>Edit Project</DialogTitle>
+            <DialogTitle className={sora.className}>Edit Project</DialogTitle>
             <DialogDescription>
               Make changes to your project details here. Click save when you're
               done.
@@ -347,7 +423,7 @@ export default function ProjectTable({
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Project</AlertDialogTitle>
+            <AlertDialogTitle className={sora.className}>Delete Project</AlertDialogTitle>
             <AlertDialogDescription>
               Are you sure you want to delete "{selectedProject?.title}"? This
               action cannot be undone. All files and data associated with this
@@ -366,6 +442,6 @@ export default function ProjectTable({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </>
+    </div>
   );
 }

@@ -24,8 +24,13 @@ import {
   Check,
   Plus,
 } from "lucide-react";
+import { Sora, Inter } from "next/font/google";
 import Image from "next/image";
 import { useState } from "react";
+
+// same fonts used across Header/Footer/DashboardSidebar/AddRepo/dashboard page
+const sora = Sora({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-display" });
+const inter = Inter({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-body" });
 
 // TemplateSelectionModal.tsx
 type TemplateSelectionModalProps = {
@@ -231,11 +236,13 @@ const TemplateSelectionModal = ({
         }
       }}
     >
-      <DialogContent className="sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
+      <DialogContent
+        className={`${sora.variable} ${inter.variable} ${inter.className} sm:max-w-[800px] max-h-[90vh] overflow-y-auto`}
+      >
         {step === "select" ? (
           <>
             <DialogHeader>
-              <DialogTitle className="flex items-center gap-2 text-2xl font-bold text-[#30AF5B]">
+              <DialogTitle className={`${sora.className} flex items-center gap-2 text-2xl font-bold text-[#30AF5B]`}>
                 <Plus size={24} className="text-[#30AF5B]" />
                 Select a Template
               </DialogTitle>
@@ -282,14 +289,11 @@ const TemplateSelectionModal = ({
                     filteredTemplates.map((template) => (
                       <div
                         key={template.id}
-                        className={`relative flex p-6 border rounded-lg cursor-pointer transition-all duration-300 hover:scale-[1.02]
-                          ${
-                            selectedTemplate === template.id
-                              ? "border-[#30AF5B]  shadow-[0_0_0_1px_#30AF5B,0_8px_20px_rgba(48,175,91,0.15)]"
-                              : "hover:border-[#30AF5B] shadow-[0_2px_8px_rgba(0,0,0,0.05)] hover:shadow-[0_8px_20px_rgba(0,0,0,0.1)]"
-                          }
-                          
-                          `}
+                        className={`relative flex p-6 border rounded-lg cursor-pointer transition-all duration-300 hover:scale-[1.02] ${
+                          selectedTemplate === template.id
+                            ? "border-[#30AF5B] shadow-[0_0_0_1px_#30AF5B,0_8px_20px_rgba(48,175,91,0.15)]"
+                            : "hover:border-[#30AF5B] shadow-[0_2px_8px_rgba(0,0,0,0.05)] hover:shadow-[0_8px_20px_rgba(0,0,0,0.1)]"
+                        }`}
                         onClick={() => handleSelectTemplate(template.id)}
                       >
                         <div className="absolute top-4 right-4 flex gap-1">
@@ -318,7 +322,7 @@ const TemplateSelectionModal = ({
 
                           <div className="flex flex-col">
                             <div className="flex items-center gap-2 mb-1">
-                              <h3 className="text-lg font-semibold">
+                              <h3 className={`${sora.className} text-lg font-semibold`}>
                                 {template.name}
                               </h3>
                               <div className="flex gap-1">
@@ -367,7 +371,7 @@ const TemplateSelectionModal = ({
                   ) : (
                     <div className="col-span-2 flex flex-col items-center justify-center p-8 text-center">
                       <Search size={48} className="text-gray-300 mb-4" />
-                      <h3 className="text-lg font-medium">
+                      <h3 className={`${sora.className} text-lg font-medium`}>
                         No templates found
                       </h3>
                       <p className="text-sm text-muted-foreground">
@@ -404,7 +408,7 @@ const TemplateSelectionModal = ({
         ) : (
           <>
             <DialogHeader>
-              <DialogTitle className="text-2xl font-bold text-[#30AF5B]">
+              <DialogTitle className={`${sora.className} text-2xl font-bold text-[#30AF5B]`}>
                 Configure Your Project
               </DialogTitle>
               <DialogDescription>
@@ -425,7 +429,7 @@ const TemplateSelectionModal = ({
               </div>
 
               <div className="p-4 shadow-[0_0_0_1px_#30AF5B,0_10px_30px_rgba(48,175,91,0.2)] rounded-lg border">
-                <h3 className="font-medium mb-2">Selected Template Features</h3>
+                <h3 className={`${sora.className} font-medium mb-2`}>Selected Template Features</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {templates
                     .find((t) => t.id === selectedTemplate)
@@ -444,7 +448,7 @@ const TemplateSelectionModal = ({
                 Back
               </Button>
               <Button
-                className="bg-[#30AF5B] hover:bg-[#30AF5B] text-white"
+                className="bg-[#30AF5B] hover:bg-[#278F4A] text-white"
                 onClick={handleCreateProject}
               >
                 Create Project

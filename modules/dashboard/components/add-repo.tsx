@@ -6,8 +6,13 @@ import Image from "next/image"
 import { useRouter } from "next/navigation";
 import { useState } from "react"
 import { toast } from "sonner";
+import { Sora, Inter } from "next/font/google";
 import { createPlayground } from "../actions";
 import NamePlaygroundDialog from "./name-playground-dialog";
+
+// same fonts used across Header/Footer/page.tsx/DashboardSidebar — kept consistent here too
+const sora = Sora({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-display" });
+const inter = Inter({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-body" });
 
 const AddRepo = () => {
   const [isCreating, setIsCreating] = useState(false);
@@ -43,7 +48,7 @@ const AddRepo = () => {
       <div
         onClick={() => setIsDialogOpen(true)}
         aria-disabled={isCreating}
-        className="group flex items-center justify-between rounded-lg border bg-muted px-6 py-6 cursor-pointer transition-all duration-300 ease-in-out hover:scale-[1.02] hover:border-[#30AF5B] hover:bg-[#30AF5B]/5 shadow-[0_2px_10px_rgba(0,0,0,0.08)] hover:shadow-[0_0_50px_rgba(48,175,91,0.4)]"
+        className={`${sora.variable} ${inter.variable} ${inter.className} group flex items-center justify-between rounded-lg border bg-muted px-6 py-6 cursor-pointer transition-all duration-300 ease-in-out hover:scale-[1.02] hover:border-[#30AF5B] hover:bg-[#30AF5B]/5 shadow-[0_2px_10px_rgba(0,0,0,0.08)] hover:shadow-[0_0_50px_rgba(48,175,91,0.4)]`}
       >
         <div className="flex items-start gap-4">
           <Button
@@ -58,7 +63,7 @@ const AddRepo = () => {
           </Button>
 
           <div>
-            <h1 className="text-xl font-bold text-[#30AF5B]">
+            <h1 className={`${sora.className} text-xl font-bold text-[#30AF5B]`}>
               Open Blank Playground
             </h1>
             <p className="max-w-[220px] text-sm text-muted-foreground">

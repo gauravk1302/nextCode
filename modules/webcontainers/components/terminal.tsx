@@ -13,7 +13,7 @@ import type { FitAddon } from "xterm-addon-fit";
 import type { SearchAddon } from "xterm-addon-search";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search, Copy, Trash2, Download } from "lucide-react";
+import { Search, Copy, Trash2, Download, ClipboardPaste } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface TerminalProps {
@@ -49,6 +49,7 @@ const TerminalComponent = forwardRef<TerminalRef, TerminalProps>(
     const currentProcess = useRef<any>(null);
     const shellProcess = useRef<any>(null);
     const inputWriter = useRef<any>(null);
+    const currentDir = useRef<string>(".");
 
     const terminalThemes = {
       dark: {
@@ -101,7 +102,9 @@ const TerminalComponent = forwardRef<TerminalRef, TerminalProps>(
 
     const writePrompt = useCallback(() => {
       if (term.current) {
-        term.current.write("\r\n$ ");
+        const dirLabel =
+          currentDir.current === "." ? "~" : `~/${currentDir.current}`;
+        term.current.write(`\r\n${dirLabel} $ `);
         currentLine.current = "";
         cursorPosition.current = 0;
       }
@@ -159,8 +162,44 @@ const TerminalComponent = forwardRef<TerminalRef, TerminalProps>(
           const cmd = parts[0];
           const args = parts.slice(1);
 
+          // cd real binary nahi hai, khud handle karo
+          if (cmd === "cd") {
+            const target = args[0] || ".";
+            let newDir: string;
+
+            if (target === "..") {
+              const segments = currentDir.current.split("/").filter(Boolean);
+              segments.pop();
+              newDir = segments.length ? segments.join("/") : ".";
+            } else if (target.startsWith("/")) {
+              newDir = target.replace(/^\/+/, "") || ".";
+            } else if (currentDir.current === ".") {
+              newDir = target;
+            } else {
+              newDir = `${currentDir.current}/${target}`;
+            }
+
+            try {
+              await webContainerInstance.fs.readdir(newDir);
+              currentDir.current = newDir;
+            } catch (e) {
+              term.current.writeln(`\r\ncd: no such directory: ${target}`);
+            }
+            writePrompt();
+            return;
+          }
+
+          if (cmd === "pwd") {
+            term.current.writeln(
+              `\r\n/${currentDir.current === "." ? "" : currentDir.current}`,
+            );
+            writePrompt();
+            return;
+          }
+
           term.current.writeln("");
           const process = await webContainerInstance.spawn(cmd, args, {
+            cwd: currentDir.current,
             terminal: {
               cols: term.current.cols,
               rows: term.current.rows,
@@ -209,6 +248,7 @@ const TerminalComponent = forwardRef<TerminalRef, TerminalProps>(
       (data: string) => {
         if (!term.current) return;
 
+        // Process running ho to raw keystrokes uske stdin ko forward karo
         if (currentProcess.current && inputWriter.current) {
           if (data === "\u0003") {
             currentProcess.current.kill();
@@ -292,12 +332,14 @@ const TerminalComponent = forwardRef<TerminalRef, TerminalProps>(
             break;
 
           default:
-            if (data >= " " || data === "\t") {
+            // ✅ FIXED — pehle sirf 1 char ke liye kaam karta tha (cursorPosition++);
+            // ab multi-char strings (paste se) bhi sahi se handle hoti hain
+            if (data.length > 0) {
               currentLine.current =
                 currentLine.current.slice(0, cursorPosition.current) +
                 data +
                 currentLine.current.slice(cursorPosition.current);
-              cursorPosition.current++;
+              cursorPosition.current += data.length;
               term.current.write(data);
             }
             break;
@@ -306,9 +348,27 @@ const TerminalComponent = forwardRef<TerminalRef, TerminalProps>(
       [executeCommand, writePrompt],
     );
 
+    // ✅ NAYA — clipboard se text padh ke terminal mein feed karo, jaise koi type kar raha ho
+    const pasteFromClipboard = useCallback(async () => {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (text) {
+          // \r\n ko \r mein normalize karo taaki Enter sahi trigger ho
+          const normalized = text.replace(/\r\n/g, "\r").replace(/\n/g, "\r");
+          handleTerminalInput(normalized);
+        }
+      } catch (error) {
+        console.error("Clipboard paste failed:", error);
+      }
+    }, [handleTerminalInput]);
+
     const initializeTerminal = useCallback(async () => {
-      // FIX: Ensure container is truly in the DOM and has width/height before running
-      if (!terminalRef.current || term.current || terminalRef.current.clientWidth === 0) return;
+      if (
+        !terminalRef.current ||
+        term.current ||
+        terminalRef.current.clientWidth === 0
+      )
+        return;
 
       const { Terminal } = await import("xterm");
       const { FitAddon } = await import("xterm-addon-fit");
@@ -337,7 +397,6 @@ const TerminalComponent = forwardRef<TerminalRef, TerminalProps>(
       terminal.loadAddon(webLinksAddon);
       terminal.loadAddon(searchAddonInstance);
 
-      // Double-check just before attachment
       if (!terminalRef.current) return;
       terminal.open(terminalRef.current);
 
@@ -346,6 +405,29 @@ const TerminalComponent = forwardRef<TerminalRef, TerminalProps>(
       term.current = terminal;
 
       terminal.onData(handleTerminalInput);
+
+      // ✅ NAYA — Ctrl+V paste aur Ctrl+C copy (selection ho to) properly handle karo
+      terminal.attachCustomKeyEventHandler((event: KeyboardEvent) => {
+        const isMod = event.ctrlKey || event.metaKey;
+
+        // Ctrl+V — clipboard se paste
+        if (isMod && event.key.toLowerCase() === "v" && event.type === "keydown") {
+          pasteFromClipboard();
+          return false; // xterm ko default handling se roko
+        }
+
+        // Ctrl+C — agar text selected hai to browser copy hone do (SIGINT mat bhejo)
+        if (
+          isMod &&
+          event.key.toLowerCase() === "c" &&
+          event.type === "keydown" &&
+          terminal.hasSelection()
+        ) {
+          return false; // browser ka default copy chalne do
+        }
+
+        return true;
+      });
 
       try {
         fitAddonInstance.fit();
@@ -357,13 +439,19 @@ const TerminalComponent = forwardRef<TerminalRef, TerminalProps>(
       terminal.writeln("Type 'help' for available commands");
       writePrompt();
 
-      // If container instance is already loaded by the time terminal sets up
       if (webContainerInstance && !isConnected) {
         connectToWebContainer();
       }
 
       return terminal;
-    }, [theme, handleTerminalInput, writePrompt, webContainerInstance, isConnected]);
+    }, [
+      theme,
+      handleTerminalInput,
+      writePrompt,
+      webContainerInstance,
+      isConnected,
+      pasteFromClipboard,
+    ]);
 
     const connectToWebContainer = useCallback(async () => {
       if (!webContainerInstance || !term.current) return;
@@ -430,7 +518,6 @@ const TerminalComponent = forwardRef<TerminalRef, TerminalProps>(
     }, []);
 
     useEffect(() => {
-      // FIX: Use a tiny delay or requestAnimationFrame so Next.js/React paints the element before xterm reads layout properties
       const initTimeout = setTimeout(() => {
         initializeTerminal();
       }, 50);
@@ -444,9 +531,7 @@ const TerminalComponent = forwardRef<TerminalRef, TerminalProps>(
           window.requestAnimationFrame(() => {
             try {
               fitAddon.current?.fit();
-            } catch (error) {
-              // Ignore dimensions error if container is hidden quickly
-            }
+            } catch (error) {}
           });
         }
       });
@@ -529,8 +614,20 @@ const TerminalComponent = forwardRef<TerminalRef, TerminalProps>(
               size="sm"
               onClick={copyTerminalContent}
               className="h-6 w-6 p-0"
+              title="Copy selected text"
             >
               <Copy className="h-3 w-3" />
+            </Button>
+
+            {/* ✅ NAYA — Paste button, Ctrl+V ke bina bhi paste kar sako */}
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={pasteFromClipboard}
+              className="h-6 w-6 p-0"
+              title="Paste from clipboard"
+            >
+              <ClipboardPaste className="h-3 w-3" />
             </Button>
 
             <Button

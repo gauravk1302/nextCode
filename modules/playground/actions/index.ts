@@ -10,6 +10,7 @@ export const getPlaygroundById = async (id: string) => {
       SELECT
         p.id,
         p.title,
+        p.template,
         tf.content::text AS content
       FROM playgrounds p
       LEFT JOIN template_files tf
@@ -23,6 +24,7 @@ export const getPlaygroundById = async (id: string) => {
     return {
       id: result[0].id,
       title: result[0].title,
+      template: result[0].template,
       content: result[0].content,
     };
   } catch (error) {
@@ -38,6 +40,8 @@ export const saveUpdatedCode = async (
   const user = await currentUser();
   if (!user) throw new Error("Unauthorized");
 
+  const sanitizedJson = JSON.stringify(data).replace(/\\u0000/g, "");
+
   try {
     const result = await sql`
       INSERT INTO template_files ("playgroundId", content)
@@ -51,6 +55,8 @@ export const saveUpdatedCode = async (
     return result[0];
   } catch (error) {
     console.error("saveUpdatedCode error:", error);
-    return null;
+    throw error;  
   }
 };
+
+//npx create-vite@latest my-app -- --template react-ts

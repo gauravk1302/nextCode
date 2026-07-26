@@ -7,17 +7,20 @@ import { useRouter } from "next/navigation";
 import { useState } from "react"
 import { toast } from "sonner";
 import { createPlayground } from "../actions";
+import NamePlaygroundDialog from "./name-playground-dialog";
 
 const AddRepo = () => {
   const [isCreating, setIsCreating] = useState(false);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
   const router = useRouter();
 
-  const handleCreateBlank = async () => {
+  const handleCreateBlank = async (title: string) => {
     if (isCreating) return;
     setIsCreating(true);
+    setIsDialogOpen(false);
     try {
       const res = await createPlayground({
-        title: "Untitled Playground",
+        title,
         template: "EMPTY",
       });
 
@@ -36,43 +39,51 @@ const AddRepo = () => {
   }
 
   return (
-    <div
-      onClick={handleCreateBlank}
-      aria-disabled={isCreating}
-      className="group flex items-center justify-between rounded-lg border bg-muted px-6 py-6 cursor-pointer transition-all duration-300 ease-in-out hover:scale-[1.02] hover:border-[#30AF5B] hover:bg-[#30AF5B]/5 shadow-[0_2px_10px_rgba(0,0,0,0.08)] hover:shadow-[0_0_50px_rgba(48,175,91,0.4)]"
-    >
-      <div className="flex items-start gap-4">
-        <Button
-          variant="outline"
-          size="icon"
-          className="bg-white transition-colors duration-300 group-hover:border-[#30AF5B] group-hover:bg-[#f5fff8] group-hover:text-[#30AF5B]"
-        >
-          <Terminal
-            size={30}
+    <>
+      <div
+        onClick={() => setIsDialogOpen(true)}
+        aria-disabled={isCreating}
+        className="group flex items-center justify-between rounded-lg border bg-muted px-6 py-6 cursor-pointer transition-all duration-300 ease-in-out hover:scale-[1.02] hover:border-[#30AF5B] hover:bg-[#30AF5B]/5 shadow-[0_2px_10px_rgba(0,0,0,0.08)] hover:shadow-[0_0_50px_rgba(48,175,91,0.4)]"
+      >
+        <div className="flex items-start gap-4">
+          <Button
+            variant="outline"
+            size="icon"
+            className="bg-white transition-colors duration-300 group-hover:border-[#30AF5B] group-hover:bg-[#f5fff8] group-hover:text-[#30AF5B]"
+          >
+            <Terminal
+              size={30}
+              className="transition-transform duration-300 group-hover:scale-110"
+            />
+          </Button>
+
+          <div>
+            <h1 className="text-xl font-bold text-[#30AF5B]">
+              Open Blank Playground
+            </h1>
+            <p className="max-w-[220px] text-sm text-muted-foreground">
+              {isCreating ? "Creating..." : "Start from an empty workspace"}
+            </p>
+          </div>
+        </div>
+
+        <div className="relative overflow-hidden">
+          <Image
+            src="/blank.svg"
+            alt="Open blank playground"
+            width={150}
+            height={150}
             className="transition-transform duration-300 group-hover:scale-110"
           />
-        </Button>
-
-        <div>
-          <h1 className="text-xl font-bold text-[#30AF5B]">
-            Open Blank Playground
-          </h1>
-          <p className="max-w-[220px] text-sm text-muted-foreground">
-            {isCreating ? "Creating..." : "Start from an empty workspace"}
-          </p>
         </div>
       </div>
 
-      <div className="relative overflow-hidden">
-        <Image
-          src="/blank.svg"
-          alt="Open blank playground"
-          width={150}
-          height={150}
-          className="transition-transform duration-300 group-hover:scale-110"
-        />
-      </div>
-    </div>
+      <NamePlaygroundDialog
+        isOpen={isDialogOpen}
+        onClose={() => setIsDialogOpen(false)}
+        onSubmit={handleCreateBlank}
+      />
+    </>
   )
 }
 

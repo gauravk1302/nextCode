@@ -123,11 +123,10 @@ const PreviewToolbar: React.FC<{
   );
 };
 
-const LoadingSteps: React.FC<{
-  loadingStep: string;
-  instance: WebContainer | null;
-}> = ({ loadingStep, instance }) => {
-  const terminalRef = useRef<any>(null);
+// ✅ CHANGED — LoadingSteps ab apna terminal khud nahi banata, sirf steps card dikhata hai
+const LoadingStepsCard: React.FC<{ loadingStep: string }> = ({
+  loadingStep,
+}) => {
   const currentStepIndex = STEPS.indexOf(loadingStep);
   const [elapsed, setElapsed] = useState(0);
 
@@ -137,8 +136,8 @@ const LoadingSteps: React.FC<{
   }, []);
 
   return (
-    <div className="h-full flex flex-col">
-      <div className="w-full max-w-md p-6 m-5 rounded-lg bg-white dark:bg-zinc-800 shadow-sm mx-auto">
+    <div className="h-full flex items-center justify-center overflow-auto p-4">
+      <div className="w-full max-w-md p-6 rounded-lg bg-white dark:bg-zinc-800 shadow-sm">
         <h3 className="text-lg font-semibold mb-6 text-center">
           Setting up environment
         </h3>
@@ -177,14 +176,6 @@ const LoadingSteps: React.FC<{
           })}
         </div>
       </div>
-      <div className="flex-1 p-4 overflow-hidden">
-        <TerminalComponent
-          ref={terminalRef}
-          webContainerInstance={instance}
-          theme="dark"
-          className="h-full"
-        />
-      </div>
     </div>
   );
 };
@@ -198,6 +189,7 @@ const WebContainerPreview: React.FC<WebContainerPreviewProps> = ({
   saveCount,
   isEmptyWorkspace,
 }) => {
+  // ✅ Ye ek hi terminalRef poore component ki lifetime mein reuse hoga — kabhi remount nahi
   const terminalRef = useRef<any>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [currentPath, setCurrentPath] = useState("/");
@@ -262,84 +254,100 @@ const WebContainerPreview: React.FC<WebContainerPreviewProps> = ({
     }
   }, [serverUrl]);
 
-  if (error) {
-    return (
-      <div className="h-full flex items-center justify-center">
-        <div className="bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 p-6 rounded-lg max-w-md">
-          <div className="flex items-center gap-2 mb-3">
-            <XCircle className="h-5 w-5" />
-            <h3 className="font-semibold">Error</h3>
-          </div>
-          <p className="text-sm">{error}</p>
-        </div>
-      </div>
-    );
-  }
+  // ✅ Terminal panel ki height: agar server chal chuka hai to chhota collapsible (jaisa pehle tha),
+  // warna (loading/empty state mein) bada rakho taaki commands/output achhe se dikhe
+  const terminalHeightClass = serverUrl
+    ? isTerminalOpen
+      ? "h-48"
+      : "h-8"
+    : "h-64";
 
-  if (isEmptyWorkspace && !serverUrl) {
-    return (
-      <div className="h-full flex flex-col bg-zinc-950 overflow-hidden">
-        <div className="flex-1 flex flex-col items-center justify-center text-zinc-500 gap-2">
+  // ✅ Upar wala area — error / loading-steps / empty-message / iframe — state ke hisab se switch hota hai
+  const renderTopArea = () => {
+    if (error) {
+      return (
+        <div className="h-full flex items-center justify-center">
+          <div className="bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 p-6 rounded-lg max-w-md">
+            <div className="flex items-center gap-2 mb-3">
+              <XCircle className="h-5 w-5" />
+              <h3 className="font-semibold">Error</h3>
+            </div>
+            <p className="text-sm">{error}</p>
+          </div>
+        </div>
+      );
+    }
+
+    if (serverUrl) {
+      return (
+        <div className="h-full flex flex-col">
+          <PreviewToolbar
+            serverUrl={serverUrl}
+            currentPath={currentPath}
+            onNavigate={navigateTo}
+            onRefresh={refresh}
+            onBack={goBack}
+            onForward={goForward}
+            canGoBack={canGoBack}
+            canGoForward={canGoForward}
+          />
+          <div className="flex-1 w-full relative overflow-hidden">
+            <iframe
+              ref={iframeRef}
+              src={serverUrl}
+              className="w-full h-full border-none"
+              title="WebContainer Preview"
+            />
+          </div>
+        </div>
+      );
+    }
+
+    if (isEmptyWorkspace) {
+      return (
+        <div className="h-full flex flex-col items-center justify-center text-zinc-500 gap-2">
           <Globe className="h-10 w-10 text-zinc-700" />
           <p className="text-sm">No server running</p>
           <p className="text-xs text-zinc-600">
             Run your dev server from the terminal below
           </p>
         </div>
-        <div className="h-64 border-t border-zinc-800 shrink-0">
-          <TerminalComponent
-            ref={terminalRef}
-            webContainerInstance={instance}
-            theme="dark"
-            className="h-full"
-          />
-        </div>
-      </div>
-    );
-  }
+      );
+    }
 
-  if (isLoading || !serverUrl) {
-    return <LoadingSteps loadingStep={loadingStep} instance={instance} />;
-  }
+    // Starter template — abhi loading chal rahi hai
+    return <LoadingStepsCard loadingStep={loadingStep} />;
+  };
 
   return (
     <div className="h-full flex flex-col bg-zinc-950 overflow-hidden">
-      <PreviewToolbar
-        serverUrl={serverUrl}
-        currentPath={currentPath}
-        onNavigate={navigateTo}
-        onRefresh={refresh}
-        onBack={goBack}
-        onForward={goForward}
-        canGoBack={canGoBack}
-        canGoForward={canGoForward}
-      />
-
-      <div className="flex-1 w-full relative overflow-hidden">
-        <iframe
-          ref={iframeRef}
-          src={serverUrl}
-          className="w-full h-full border-none"
-          title="WebContainer Preview"
-        />
-      </div>
+      <div className="flex-1 overflow-hidden">{renderTopArea()}</div>
 
       <div
         className={cn(
           "flex flex-col border-t border-zinc-800 transition-all duration-200 shrink-0",
-          isTerminalOpen ? "h-48" : "h-8",
+          terminalHeightClass,
         )}
       >
+        {serverUrl && (
+          <div
+            className="h-8 flex items-center justify-between px-3 bg-zinc-900/80 cursor-pointer select-none border-b border-zinc-800"
+            onClick={() => setIsTerminalOpen((prev) => !prev)}
+          >
+            <span className="text-xs text-zinc-400 font-mono">Terminal</span>
+            <span className="text-xs text-zinc-500">
+              {isTerminalOpen ? "▼" : "▲"}
+            </span>
+          </div>
+        )}
         <div
-          className="h-8 flex items-center justify-between px-3 bg-zinc-900/80 cursor-pointer select-none border-b border-zinc-800"
-          onClick={() => setIsTerminalOpen((prev) => !prev)}
+          className={cn(
+            "flex-1 overflow-hidden",
+            !isTerminalOpen && serverUrl && "hidden",
+          )}
         >
-          <span className="text-xs text-zinc-400 font-mono">Terminal</span>
-          <span className="text-xs text-zinc-500">
-            {isTerminalOpen ? "▼" : "▲"}
-          </span>
-        </div>
-        <div className="flex-1 overflow-hidden">
+          {/* ✅ EK HI TerminalComponent — poore component tree mein sirf ek jagah render hota hai,
+              kabhi unmount/remount nahi hota chahe upar ka area kuch bhi ho */}
           <TerminalComponent
             ref={terminalRef}
             webContainerInstance={instance}
@@ -353,3 +361,5 @@ const WebContainerPreview: React.FC<WebContainerPreviewProps> = ({
 };
 
 export default WebContainerPreview;
+
+

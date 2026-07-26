@@ -46,10 +46,10 @@ export function transformToWebContainerFormat(
 
       return { directory: directoryContents };
     } else {
-      // Base64 image detect karo
-      const isBase64Image = item.content?.startsWith('data:image');
+      // Koi bhi base64 data URL detect karo — images, fonts, icons, sab
+      const isBase64DataUrl = /^data:[^;]+;base64,/.test(item.content || '');
 
-      if (isBase64Image) {
+      if (isBase64DataUrl) {
         const base64Data = item.content.split(',')[1];
         return {
           file: {

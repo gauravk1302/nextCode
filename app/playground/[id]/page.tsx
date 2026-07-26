@@ -101,6 +101,14 @@ const MainPlaygroundPage = () => {
     updateFileContent,
   } = useFileExplorer();
 
+  const handleContainerFilesChanged = useCallback(
+    (data: TemplateFolder) => {
+      setTemplateData(data);
+      saveTemplateData(data);
+    },
+    [setTemplateData, saveTemplateData],
+  );
+
   const {
     serverUrl,
     isLoading: containerLoading,
@@ -110,7 +118,11 @@ const MainPlaygroundPage = () => {
     isEmptyWorkspace,
     writeFileSync,
     destroy,
-  } = useWebContainer({ templateData: templateData! });
+  } = useWebContainer({
+    templateData: templateData!,
+    onFilesChanged: handleContainerFilesChanged,
+    isEmptyTemplate: playgroundData?.template === "EMPTY",
+  });
 
   const lastSyncedContent = useRef<Map<string, string>>(new Map());
 

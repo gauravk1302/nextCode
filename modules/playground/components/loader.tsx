@@ -1,18 +1,20 @@
-import { Loader2 } from "lucide-react";
+import React from "react";
+import { Loader2, Check } from "lucide-react";
 
 interface LoadingStepProps {
   currentStep: number;
   step: number;
   label: string;
 }
+
 const LoadingStep: React.FC<LoadingStepProps> = ({
   currentStep,
   step,
   label,
 }) => (
-  <div className="flex items-center gap-2 mb-2 justify-center h-screen">
+  <div className="flex items-center gap-3 py-1.5 px-2">
     <div
-      className={`rounded-full p-1 ${
+      className={`flex items-center justify-center rounded-full p-1.5 transition-colors duration-200 ${
         currentStep === step
           ? "bg-red-100"
           : currentStep > step
@@ -21,27 +23,16 @@ const LoadingStep: React.FC<LoadingStepProps> = ({
       }`}
     >
       {currentStep > step ? (
-        <svg
-          className="h-4 w-4 text-green-500"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M5 13l4 4L19 7"
-          />
-        </svg>
+        <Check className="h-4 w-4 text-green-600 stroke-[2.5]" />
       ) : currentStep === step ? (
         <Loader2 className="h-4 w-4 text-red-500 animate-spin" />
       ) : (
         <div className="h-4 w-4 rounded-full bg-gray-300" />
       )}
     </div>
+
     <span
-      className={`text-sm ${
+      className={`text-sm transition-colors duration-200 ${
         currentStep === step
           ? "text-red-600 font-medium"
           : currentStep > step

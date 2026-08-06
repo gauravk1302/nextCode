@@ -1,10 +1,11 @@
 import React from 'react'
 import Image from "next/image"
-import { Sora, Inter } from "next/font/google"
+import { Mogra, Oswald } from "next/font/google"
 
 // same fonts used across the rest of the dashboard
-const sora = Sora({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-display" })
-const inter = Inter({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-body" })
+// sora -> Mogra (headings), inter -> Oswald (body)
+const sora = Mogra({ subsets: ["latin"], weight: "400", variable: "--font-display" })
+const inter = Oswald({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-body" })
 
 const EmptyState = () => {
   return (

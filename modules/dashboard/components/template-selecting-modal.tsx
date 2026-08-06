@@ -24,13 +24,14 @@ import {
   Check,
   Plus,
 } from "lucide-react";
-import { Sora, Inter } from "next/font/google";
+import { Mogra, Oswald } from "next/font/google";
 import Image from "next/image";
 import { useState } from "react";
 
 // same fonts used across Header/Footer/DashboardSidebar/AddRepo/dashboard page
-const sora = Sora({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-display" });
-const inter = Inter({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-body" });
+// sora -> Mogra (headings), inter -> Oswald (body)
+const sora = Mogra({ subsets: ["latin"], weight: "400", variable: "--font-display" });
+const inter = Oswald({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-body" });
 
 // TemplateSelectionModal.tsx
 type TemplateSelectionModalProps = {

@@ -6,13 +6,14 @@ import Image from "next/image"
 import { useRouter } from "next/navigation";
 import { useState } from "react"
 import { toast } from "sonner";
-import { Sora, Inter } from "next/font/google";
+import { Mogra, Oswald } from "next/font/google";
 import { createPlayground } from "../actions";
 import NamePlaygroundDialog from "./name-playground-dialog";
 
 // same fonts used across Header/Footer/page.tsx/DashboardSidebar — kept consistent here too
-const sora = Sora({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-display" });
-const inter = Inter({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-body" });
+// sora -> Mogra (headings), inter -> Oswald (body)
+const sora = Mogra({ subsets: ["latin"], weight: "400", variable: "--font-display" });
+const inter = Oswald({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-body" });
 
 const AddRepo = () => {
   const [isCreating, setIsCreating] = useState(false);

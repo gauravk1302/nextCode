@@ -16,7 +16,7 @@ import {
   Flame,
   Server,
 } from "lucide-react";
-import { Sora, Inter } from "next/font/google";
+import { Mogra, Oswald } from "next/font/google";
 import {
   Sidebar,
   SidebarContent,
@@ -34,8 +34,9 @@ import {
 import Image from "next/image";
 
 // same fonts used across Header/Footer/page.tsx — kept consistent here too
-const sora = Sora({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-display" });
-const inter = Inter({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-body" });
+// sora -> Mogra (headings), inter -> Oswald (body)
+const sora = Mogra({ subsets: ["latin"], weight: "400", variable: "--font-display" });
+const inter = Oswald({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-body" });
 
 
 type LogoProps = { className?: string };

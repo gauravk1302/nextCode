@@ -12,11 +12,12 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Sora, Inter } from "next/font/google";
+import { Mogra, Oswald } from "next/font/google";
 
 // same fonts used across the rest of the dashboard
-const sora = Sora({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-display" });
-const inter = Inter({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-body" });
+// sora -> Mogra (headings), inter -> Oswald (body)
+const sora = Mogra({ subsets: ["latin"], weight: "400", variable: "--font-display" });
+const inter = Oswald({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-body" });
 
 interface NamePlaygroundDialogProps {
   isOpen: boolean;

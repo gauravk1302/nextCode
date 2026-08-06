@@ -46,11 +46,17 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import dynamic from "next/dynamic";
 import ToggleAI from "@/modules/playground/components/toggle-ai";
+import { Mogra, Oswald } from "next/font/google";
 
 const WebContainerPreview = dynamic(
   () => import("@/modules/webcontainers/components/webContainerPreview"),
   { ssr: false },
 );
+
+// same fonts used across Header/Footer/DashboardSidebar/AddRepo/Dashboard page — kept consistent here too
+// sora -> Mogra (headings), inter -> Oswald (body, everywhere)
+const sora = Mogra({ subsets: ["latin"], weight: "400", variable: "--font-display" });
+const inter = Oswald({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-body" });
 
 function buildFileContext(
   items: any[],
@@ -561,9 +567,11 @@ const MainPlaygroundPage = () => {
 
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center h-[calc(100vh-4rem)] p-4">
+      <div
+        className={`${sora.variable} ${inter.variable} ${inter.className} flex flex-col items-center justify-center h-[calc(100vh-4rem)] p-4`}
+      >
         <div className="w-full max-w-md p-6 rounded-lg shadow-sm border">
-          <h2 className="text-xl font-semibold mb-6 text-center">
+          <h2 className={`${sora.className} text-xl font-semibold mb-6 text-center`}>
             Loading Playground
           </h2>
           <div className="mb-8">
@@ -586,9 +594,11 @@ const MainPlaygroundPage = () => {
 
   if (!templateData) {
     return (
-      <div className="flex flex-col items-center justify-center h-[calc(100vh-4rem)] p-4">
+      <div
+        className={`${sora.variable} ${inter.variable} ${inter.className} flex flex-col items-center justify-center h-[calc(100vh-4rem)] p-4`}
+      >
         <FolderOpen className="h-12 w-12 text-amber-500 mb-4" />
-        <h2 className="text-xl font-semibold text-amber-600 mb-2">
+        <h2 className={`${sora.className} text-xl font-semibold text-amber-600 mb-2`}>
           No template data available
         </h2>
         <Button onClick={() => window.location.reload()} variant="outline">
@@ -600,7 +610,7 @@ const MainPlaygroundPage = () => {
 
   return (
     <TooltipProvider>
-      <>
+      <div className={`${sora.variable} ${inter.variable} ${inter.className} contents`}>
         <TemplateFileTree
           data={templateData!}
           onFileSelect={handleFileSelect}
@@ -619,7 +629,7 @@ const MainPlaygroundPage = () => {
             <Separator orientation="vertical" className="mr-2 h-4" />
             <div className="flex flex-1 items-center gap-2">
               <div className="flex flex-col flex-1">
-                <h1 className="text-sm font-medium">
+                <h1 className={`${sora.className} text-sm font-medium`}>
                   {playgroundData?.title || "Code Playground"}
                 </h1>
                 <p className="text-xs text-muted-foreground">
@@ -685,7 +695,7 @@ const MainPlaygroundPage = () => {
 
           {renderPlaygroundBody()}
         </SidebarInset>
-      </>
+      </div>
     </TooltipProvider>
   );
 };

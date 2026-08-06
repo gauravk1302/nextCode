@@ -54,13 +54,14 @@ import {
   Server,
   Flame,
 } from "lucide-react";
-import { Sora, Inter } from "next/font/google";
+import { Mogra, Oswald } from "next/font/google";
 import { toast } from "sonner";
 import { MarkedToggleButton } from "./marked-toggle";
 
 // same fonts used across Header/Footer/DashboardSidebar/AddRepo/dashboard page
-const sora = Sora({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-display" });
-const inter = Inter({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-body" });
+// sora -> Mogra (headings), inter -> Oswald (body)
+const sora = Mogra({ subsets: ["latin"], weight: "400", variable: "--font-display" });
+const inter = Oswald({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-body" });
 
 // ── Real tech-stack logos (inline SVG) — same shapes used elsewhere in the
 // dashboard, so the template badge shows an actual framework mark instead

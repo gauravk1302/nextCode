@@ -1,4 +1,4 @@
-import { Sora, Inter } from "next/font/google";
+import { Mogra, Oswald } from "next/font/google";
 import {
   deleteProjectById,
   duplicateProjectById,
@@ -11,9 +11,9 @@ import EmptyState from "@/modules/dashboard/components/empty-state";
 import ProjectTable from "@/modules/dashboard/components/project-table";
 import React from "react";
 
-// same fonts used across Header/Footer/DashboardSidebar/AddRepo — kept consistent here too
-const sora = Sora({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-display" });
-const inter = Inter({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-body" });
+
+const sora = Mogra({ subsets: ["latin"], weight: "400", variable: "--font-display" });
+const inter = Oswald({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-body" });
 
 const Page = async () => {
   const playgrounds = await getAllPlaygroundForUser();

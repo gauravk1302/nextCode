@@ -3,14 +3,16 @@
 import { Button } from "@/components/ui/button"
 import { Plus } from 'lucide-react'
 import Image from "next/image"
-import { Inter } from "next/font/google"
+import { Mogra, Oswald } from "next/font/google"
 import { useRouter } from "next/navigation";
 import { useState } from "react"
 import { toast } from "sonner";
 import TemplateSelectingModal from "./template-selecting-modal";
 import { createPlayground } from "../actions";
 
-const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "600", "700"] });
+// same fonts used across the app — inter -> Oswald (body), sora -> Mogra (headings)
+const inter = Oswald({ subsets: ["latin"], weight: ["400", "500", "600", "700"] });
+const sora = Mogra({ subsets: ["latin"], weight: "400" });
 
 const AddNewButton = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -63,7 +65,7 @@ const AddNewButton = () => {
           </Button>
 
           <div>
-            <h1 className="text-xl font-bold text-[#30AF5B]">
+            <h1 className={`${sora.className} text-xl font-bold text-[#30AF5B]`}>
               Add New
             </h1>
 
